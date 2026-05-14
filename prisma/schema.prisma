@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../server/node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  NEEDY
+  DONOR
+  ADMIN
+}
+
+enum FundStatus {
+  PENDING
+  VERIFIED
+  FUNDED
+  DELETED
+}
+
+model User {
+  id        String       @id @default(uuid())
+  name      String
+  email     String       @unique
+  password  String
+  role      Role
+  createdAt DateTime     @default(now())
+  requests  FundRequest[]
+  donations Donation[]
+  deletions DeletionLog[]
+}
+
+model FundRequest {
+  id           String       @id @default(uuid())
+  userId       String
+  user         User         @relation(fields: [userId], references: [id])
+  title        String
+  reason       String
+  targetAmount Float
+  raisedAmount Float        @default(0)
+  photos       String[]
+  deadline     DateTime
+  status       FundStatus   @default(PENDING)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  donations    Donation[]
+  deletionLog  DeletionLog?
+}
+
+model Donation {
+  id            String      @id @default(uuid())
+  donorId       String
+  donor         User        @relation(fields: [donorId], references: [id])
+  fundRequestId String
+  fundRequest   FundRequest @relation(fields: [fundRequestId], references: [id])
+  amount        Float
+  createdAt     DateTime    @default(now())
+}
+
+model DeletionLog {
+  id            String      @id @default(uuid())
+  fundRequestId String      @unique
+  fundRequest   FundRequest @relation(fields: [fundRequestId], references: [id])
+  adminId       String
+  admin         User        @relation(fields: [adminId], references: [id])
+  reason        String
+  deletedAt     DateTime    @default(now())
+}
